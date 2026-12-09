@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1623">
+  <title>LariAnalytics</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="LariAnalytics">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><img class="logo" src="icons/emblema.png" alt="" width="36" height="36"><h1>LariAnalytics</h1></div>
+
+    <nav class="abas" id="abas" aria-label="Seções">
+      <button class="aba" data-aba="painel" aria-current="page"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Resumo</span></button>
+      <button class="aba" data-aba="transacoes"><i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Transações</span></button>
+      <button class="aba" data-aba="extratos"><i class="fa-solid fa-building-columns" aria-hidden="true"></i><span>Extratos</span></button>
+      <button class="aba" data-aba="dicas"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i><span>Dicas</span></button>
+    </nav>
+
+    <div class="acoes">
+      <button class="btn" id="btnInstalar" aria-label="Instalar app"><i class="fa-solid fa-download" aria-hidden="true"></i> <span>Instalar app</span></button>
+      <button class="btn" id="btnTema" aria-label="Alternar tema claro/escuro"><i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i></button>
+      <button class="btn primario" id="btnImportar"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> <span>Importar extrato</span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Tela inicial (sem nenhum extrato importado) -->
+    <section class="card vazioGeral" id="vazio" hidden>
+      <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+      <h2>Importe o extrato do seu banco</h2>
+      <p>Envie o arquivo exportado pelo app ou internet banking (PDF, OFX, CSV ou Excel), diga de qual banco ele é e pronto: gráficos e lista de compras na hora.</p>
+      <p class="suave">Nada é enviado para servidor. Os dados ficam salvos só neste aparelho.</p>
+      <div class="botoes">
+        <button class="btn" id="btnExemplo">Ver com dados de exemplo</button>
+        <button class="btn primario" id="btnImportar2"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> Importar extrato</button>
+      </div>
+    </section>
+
+    <!-- Filtros comuns às abas Resumo e Transações -->
+    <div class="barra" id="barra">
+      <h2 id="tituloMes">—</h2>
+      <div class="seletores">
+        <select id="selMes" aria-label="Mês"></select>
+        <select id="selBanco" aria-label="Banco" hidden></select>
+      </div>
+    </div>
+
+    <!-- Menu de bancos (um botão por extrato/banco) -->
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por banco"></div>
+
+    <!-- Aba: Resumo -->
+    <div class="vista" id="vPainel">
+      <section class="metricas" aria-label="Resumo do mês">
+        <article class="card"><small>Total de entradas</small><strong class="entrada" id="mEntradas">R$ 0,00</strong></article>
+        <article class="card"><small>Total de saídas</small><strong class="saida" id="mSaidas">R$ 0,00</strong></article>
+        <article class="card"><small>Saldo do mês</small><strong id="mSaldo">R$ 0,00</strong></article>
+        <article class="card"><small>Taxa de economia</small><strong id="mTaxa">0%</strong></article>
+      </section>
+
+      <section class="graficos">
+        <article class="card">
+          <h3>Gastos por categoria</h3>
+          <div class="caixa"><canvas id="gCategorias"></canvas><p class="vazioGraf" id="semCat" hidden>Sem saídas neste período.</p></div>
+        </article>
+        <article class="card">
+          <h3>Fluxo de caixa</h3>
+          <div class="caixa"><canvas id="gFluxo"></canvas><p class="vazioGraf" id="semFluxo" hidden>Sem movimentação neste período.</p></div>
+        </article>
+      </section>
+
+      <section class="card" id="cBancos" hidden>
+        <h3>Resumo por banco <span class="suave pequeno">(toque para filtrar)</span></h3>
+        <div id="tabBancos"></div>
+      </section>
+    </div>
+
+    <!-- Aba: Transações -->
+    <section class="vista card tabela" id="vTransacoes" hidden>
+      <h3>Transações</h3>
+      <div class="filtros">
+        <input type="search" id="busca" placeholder="Buscar por estabelecimento ou descrição" aria-label="Buscar">
+        <select id="fCategoria" aria-label="Categoria"></select>
+        <select id="fTipo" aria-label="Tipo">
+          <option value="">Entradas e saídas</option>
+          <option value="Entrada">Só entradas</option>
+          <option value="Saída">Só saídas</option>
+        </select>
+      </div>
+      <div class="lista-cab" aria-hidden="true"><span>Data</span><span>Descrição</span><span>Banco</span><span>Categoria</span><span class="num">Valor</span></div>
+      <ul class="lista" id="lista"></ul>
+      <p class="contagem" id="contagem"></p>
+    </section>
+
+    <!-- Aba: Extratos -->
+    <section class="vista" id="vExtratos" hidden>
+      <div class="barra">
+        <h2>Extratos importados</h2>
+        <button class="btn primario" id="btnImportar3"><i class="fa-solid fa-plus" aria-hidden="true"></i> Importar outro</button>
+      </div>
+      <div class="extratos" id="listaExtratos"></div>
+      <div class="rodape"><button class="btn perigo" id="btnLimpar"><i class="fa-solid fa-trash" aria-hidden="true"></i> Apagar todos os dados</button></div>
+    </section>
+
+    <!-- Aba: Dicas -->
+    <section class="vista" id="vDicas" hidden>
+      <div class="barra"><h2>Onde economizar</h2></div>
+      <p class="suave" id="dicasInfo"></p>
+      <div class="dicas" id="listaDicas"></div>
+    </section>
+  </main>
+
+  <!-- Diálogo: importar extrato -->
+  <dialog id="dlgImp" aria-labelledby="tImp">
+    <form class="folha" id="formImp" novalidate>
+      <h2 id="tImp">Importar extrato</h2>
+
+      <label class="drop" id="drop" for="arquivo">
+        <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+        <strong id="dropTexto">Escolher arquivo</strong>
+        <small>PDF, OFX, CSV ou Excel. PDF com texto funciona; se vier errado, exporte em OFX ou CSV no app do banco.</small>
+      </label>
+      <input class="oculto" type="file" id="arquivo" accept=".pdf,.csv,.ofx,.qfx,.xls,.xlsx,.txt">
+
+      <div class="campos" id="impCampos" hidden>
+        <label>Nome do banco
+          <input id="impBanco" list="listaBancos" placeholder="Ex.: Itaú, Nubank, Inter…" maxlength="40" autocomplete="off" required>
+        </label>
+        <datalist id="listaBancos"></datalist>
+
+        <label>Tipo de extrato
+          <select id="impTipo">
+            <option value="conta">Conta corrente</option>
+            <option value="cartao">Fatura de cartão de crédito</option>
+          </select>
+        </label>
+
+        <label class="check"><input type="checkbox" id="impInverter"> <span>Inverter entradas e saídas (use se os valores aparecerem trocados)</span></label>
+
+        <div class="resumo" id="impResumo"></div>
+        <ul class="amostra" id="impAmostra"></ul>
+      </div>
+
+      <p class="erro" id="impErro" role="alert" hidden></p>
+
+      <div class="botoes">
+        <button type="button" class="btn" id="impCancelar">Cancelar</button>
+        <button type="submit" class="btn primario" id="impConfirmar" disabled>Importar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: editar compra -->
+  <dialog id="dlgTx" aria-labelledby="tTx">
+    <form class="folha" id="formTx">
+      <h2 id="tTx">Editar compra</h2>
+      <p class="suave" id="eInfo"></p>
+
+      <label>Nome da compra
+        <input id="eDesc" maxlength="80" autocomplete="off">
+      </label>
+      <p class="suave pequeno">Original: <span id="eOrig"></span></p>
+
+      <label>Categoria <select id="eCat"></select></label>
+      <label>Tipo
+        <select id="eTipo"><option value="Entrada">Entrada</option><option value="Saída">Saída</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="eTodos"> <span>Aplicar nome e categoria a todas as compras com a mesma descrição original</span></label>
+      <label class="check"><input type="checkbox" id="eIgnorar"> <span>Não contar nos totais (ex.: pagamento de fatura, transferência entre suas contas)</span></label>
+
+      <div class="botoes">
+        <button type="button" class="btn perigo" id="eExcluir"><i class="fa-solid fa-trash" aria-hidden="true"></i> Excluir</button>
+        <button type="button" class="btn" id="eCancelar">Cancelar</button>
+        <button type="submit" class="btn primario">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: como instalar -->
+  <dialog id="dlgInstalar" aria-labelledby="tInst">
+    <div class="folha">
+      <h2 id="tInst">Instalar o app</h2>
+      <div id="instTexto"></div>
+      <div class="botoes"><button type="button" class="btn primario" id="instFechar">Entendi</button></div>
+    </div>
+  </dialog>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
